@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v56
+// IP 健康小组件 · Egern 通用脚本 (generic) v57
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -219,36 +219,45 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口。v56 分层测, 哪个先有明确结果就用哪个:
-        // 第 1 层: POST batchexecute K4WWud RPC (MediaUnlockTest / mickeu 的做法, 方案一)。
-        //   回应只有几百字节, 有 K4WWud 且不是错误 = 后端 RPC 真的通了 (绿);
+        // Gemini 没有 trace 接口。v57 分层测, 哪个先有明确结果就用哪个:
+        // 第 1 层: POST batchexecute RPC。先试 FdrFJe (Candy 给的, 据说最准最快),
+        //   再试 K4WWud (MediaUnlockTest / mickeu 的做法)。
+        //   回应只有几百字节, 有对应 RPC 名且不是错误 = 后端 RPC 真的通了 (绿);
         //   400/403、回应里有 [["er"、或者“异常流量” = 被拦 (红)。
-        // 第 2 层: 如果 POST 发不出去 (Egern 的 post 可能有问题), 退到 GET /app
-        //   只看状态码 (milull 的做法): 200 绿, 302/403/429 红。
-        //   注意 /app 只看状态码有假绿风险 (地区不支持时也常回 200),
+        //   注意: FdrFJe 在我这边云服务器实测回 400 (RPC 无效), K4WWud 回 200 带真实位置,
+        //   所以这里两个都试, 哪个先通就用哪个; 两个都发不出去才往下走。
+        //   之前只试 K4WWud 是因为 FdrFJe 在我这边 400, 但我这边是云服务器 IP,
+        //   跟你手机走的节点不是同一条路, 所以放进小组件里让你手机实测一次才算数。
+        // 第 2 层: 如果 POST 发不出去, 退到 GET /app 只看状态码 (milull 的做法):
+        //   200 绿, 302/403/429 红。注意 /app 只看状态码有假绿风险,
         //   所以只在 POST 完全发不出去时才用它, 不当首选。
         // 第 3 层: 两层都拿不到回应/超时, 才按地区推断 (黄)。
         // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 少一个括号会直接 400。
         let direct = null;
-        try {
-          const res = await ctx.http.post('https://gemini.google.com/_/BardChatUi/data/batchexecute', {
-            timeout: 8000,
-            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.64', 'accept-language': 'en-US', 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'f.req=[[["K4WWud","[[0],[\\"en-US\\"]]",null,"generic"]]]',
-            ...(policy ? { policy } : {})
-          });
-          if (res) {
-            if (res.status === 400 || res.status === 403) direct = 'blocked';
-            else {
+        const rpcs = [
+          { name: 'FdrFJe', body: 'f.req=[[["FdrFJe","[\\"root\\"]",null,"generic"]]]' },
+          { name: 'K4WWud', body: 'f.req=[[["K4WWud","[[0],[\\"en-US\\"]]",null,"generic"]]]' }
+        ];
+        for (const rpc of rpcs) {
+          if (direct) break;
+          try {
+            const res = await ctx.http.post('https://gemini.google.com/_/BardChatUi/data/batchexecute', {
+              timeout: 8000,
+              headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.64', 'accept-language': 'en-US', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+              body: rpc.body,
+              ...(policy ? { policy } : {})
+            });
+            if (res) {
+              if (res.status === 400 || res.status === 403) { /* 这个 RPC 在这节点上无效, 换下一个试 */ continue; }
               const t = await res.text();
               if (t) {
                 if (/unusual traffic/i.test(t) || /异常流量/.test(t)) direct = 'blocked';
-                else if (t.includes('[["er"')) direct = 'blocked';
-                else if (t.includes('K4WWud')) direct = 'ok';
+                else if (t.includes('[["er"')) { /* RPC 报错, 换下一个试 */ continue; }
+                else if (t.includes(rpc.name)) direct = 'ok';
               }
             }
-          }
-        } catch (e) { /* POST 发不出去, 试第 2 层 */ }
+          } catch (e) { /* POST 发不出去, 换下一个 RPC 试, 都不行就走第 2 层 */ }
+        }
         if (direct) return { ...s, status: direct };
         try {
           const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 8000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
