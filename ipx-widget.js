@@ -1,4 +1,4 @@
-// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v41
+// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v42
 // 数据来源:
 //   报告: https://ipx.al/api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与 ipx.al/ai 网页版同款做法 — 直接请求每家 AI 服务的
@@ -414,11 +414,12 @@ export default async function (ctx) {
   }
 
   // ---- 主屏幕大: 地点行(更新时间 · IPX) + 左右两栏(左: IP/ASN/类型/风险行, 右: 下移对齐的分数徽章+▼+小条+刻度) + 三栏表(表头一行 + 数据三栏, 行对齐) + 底部空白顶上去 ----
-  // 名字直接套进椭圆胶囊: 底色是状态色的深色版, 字是状态色的亮色 (绿=可用/可看, 红=连不上/不在服务地区, 黄=推断/未知)
+  // 名字直接套进椭圆胶囊: 底色和字色都跟随深浅模式 — 深色模式用深底+亮字, 浅色模式用浅底+深字 (之前写死深底, 白色模式下椭圆像黑块子)
   // 名字椭圆: 固定宽度 72, 字用左右 spacer 居中, 所有椭圆一样大
   function namePill(text, color, size, pad) {
-    const bg = color === GREEN ? '#234A2E' : color === RED ? '#4A2320' : '#4A3A1E';
-    const t = txt(text, size, 'regular', color, { maxLines: 1, minScale: 1 });
+    const bg = color === GREEN ? { light: '#D9F2E3', dark: '#234A2E' } : color === RED ? { light: '#FADBD8', dark: '#4A2320' } : { light: '#FEF3C7', dark: '#4A3A1E' };
+    const tc = color === GREEN ? { light: '#1E7A34', dark: '#34C759' } : color === RED ? { light: '#C62828', dark: '#FF3B30' } : { light: '#B45309', dark: '#FF9500' };
+    const t = txt(text, size, 'regular', tc, { maxLines: 1, minScale: 1 });
     return {
       type: 'stack', direction: 'row', alignItems: 'center',
       backgroundColor: bg, borderRadius: 10, padding: pad || [1, 6], width: 72,
