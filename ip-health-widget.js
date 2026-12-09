@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v55
+// IP 健康小组件 · Egern 通用脚本 (generic) v56
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -219,15 +219,17 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口。v55 改成 batchexecute K4WWud RPC (MediaUnlockTest / mickeu 的做法,
-        // 也是你贴的方案一): POST 到 gemini.google.com/_/BardChatUi/data/batchexecute,
-        // 只发一个最小空 RPC 包, 回应只有几百字节, Egern 读得动。
-        // 回应里有 K4WWud 且不是错误 = 后端 RPC 真的通了 (绿);
-        // 400/403、回应里有 [["er"、或者“异常流量” = 被拦 (红);
-        // 发不出去/超时才按地区推断 (黄)。
-        // 为什么不用 v53/v54 的只看 /app 状态码: /app 就算地区不支持也经常返回 200
-        // (正文里其实是 "Gemini isn't supported in your country"), 只看状态码会假绿。
-        // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 之前少一个括号会直接 400。
+        // Gemini 没有 trace 接口。v56 分层测, 哪个先有明确结果就用哪个:
+        // 第 1 层: POST batchexecute K4WWud RPC (MediaUnlockTest / mickeu 的做法, 方案一)。
+        //   回应只有几百字节, 有 K4WWud 且不是错误 = 后端 RPC 真的通了 (绿);
+        //   400/403、回应里有 [["er"、或者“异常流量” = 被拦 (红)。
+        // 第 2 层: 如果 POST 发不出去 (Egern 的 post 可能有问题), 退到 GET /app
+        //   只看状态码 (milull 的做法): 200 绿, 302/403/429 红。
+        //   注意 /app 只看状态码有假绿风险 (地区不支持时也常回 200),
+        //   所以只在 POST 完全发不出去时才用它, 不当首选。
+        // 第 3 层: 两层都拿不到回应/超时, 才按地区推断 (黄)。
+        // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 少一个括号会直接 400。
+        let direct = null;
         try {
           const res = await ctx.http.post('https://gemini.google.com/_/BardChatUi/data/batchexecute', {
             timeout: 8000,
@@ -236,15 +238,25 @@ export default async function (ctx) {
             ...(policy ? { policy } : {})
           });
           if (res) {
-            if (res.status === 400 || res.status === 403) return { ...s, status: 'blocked' };
-            const t = await res.text();
-            if (t) {
-              if (/unusual traffic/i.test(t) || /异常流量/.test(t)) return { ...s, status: 'blocked' };
-              if (t.includes('[["er"')) return { ...s, status: 'blocked' };
-              if (t.includes('K4WWud')) return { ...s, status: 'ok' };
+            if (res.status === 400 || res.status === 403) direct = 'blocked';
+            else {
+              const t = await res.text();
+              if (t) {
+                if (/unusual traffic/i.test(t) || /异常流量/.test(t)) direct = 'blocked';
+                else if (t.includes('[["er"')) direct = 'blocked';
+                else if (t.includes('K4WWud')) direct = 'ok';
+              }
             }
           }
-        } catch (e) { /* 发不出去, 走下面地区推断 */ }
+        } catch (e) { /* POST 发不出去, 试第 2 层 */ }
+        if (direct) return { ...s, status: direct };
+        try {
+          const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 8000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
+          if (g) {
+            if (g.status === 200) return { ...s, status: 'ok' };
+            if (g.status === 302 || g.status === 403 || g.status === 429) return { ...s, status: 'blocked' };
+          }
+        } catch (e) { /* 第 2 层也拿不到, 走下面地区推断 */ }
         try {
           const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
           const j = r ? await r.json() : null;
