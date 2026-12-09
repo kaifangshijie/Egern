@@ -1,9 +1,10 @@
-// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v44
+// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v45
 // 数据来源:
 //   报告: https://ipx.al/api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与 ipx.al/ai 网页版同款做法 — 直接请求每家 AI 服务的
 //           /cdn-cgi/trace, 读出它们看到的出口 IP 与国家, 再对照不服务地区名单
-//           (Gemini 没有 trace 接口, 用 ipinfo.io 按地区推断, 标“推断”)
+//           (Gemini 没有 trace 接口, 先直接打开 gemini.google.com 看 Google 有没有拦
+//            这个 IP (异常流量), 拦了判红, 能打开判绿; 打不开才用 ipinfo.io 按地区推断)
 //   流媒体: 与 ipx.al/stream 网页版同款做法 — 直接请求各家 favicon 测连通
 //           (6 秒超时), 地区按国际出口推断, Crunchyroll / 巴哈姆特动画疯
 //           有出口回显接口, 读到的地区标“实测”
@@ -216,6 +217,16 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
+        // Gemini 没有 trace 接口: 先直接打开 gemini.google.com, 看 Google 有没有拦这个 IP (异常流量);
+        // 拦了就判 blocked (红), 能打开就判 ok (绿, 实测); 打不开/超时才按地区推断 (ipinfo, 再不行用报告国家)
+        try {
+          const g = await ctx.http.get('https://gemini.google.com/', httpOpts(6000));
+          if (g) {
+            const t = await g.text();
+            if (t && (/unusual traffic/i.test(t) || /异常流量/.test(t))) return { ...s, status: 'blocked' };
+            if (g.status >= 200 && g.status < 400) return { ...s, status: 'ok' };
+          }
+        } catch (e) { /* 直接测失败, 走下面地区推断 */ }
         try {
           const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
           const j = r ? await r.json() : null;
