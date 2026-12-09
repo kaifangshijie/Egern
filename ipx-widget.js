@@ -1,11 +1,12 @@
-// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v47
+// ipx.al IP 健康小组件 · Egern 通用脚本 (generic) v48
 // 数据来源:
 //   报告: https://ipx.al/api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与 ipx.al/ai 网页版同款做法 — 直接请求每家 AI 服务的
 //           /cdn-cgi/trace, 读出它们看到的出口 IP 与国家, 再对照不服务地区名单
-//           (Gemini 没有 trace 接口, 只直接测 gemini.google.com 本身: 拦了判红,
-//            正文里确实有 Gemini 且不是空壳才判绿, 否则按地区推断; 不用 google.com 代替,
-//            因为 google.com 能打开不等于 gemini 能打开)
+//           (Gemini 没有 trace 接口, 只直接测 gemini.google.com 本身: 首页正文里确实有
+//            Gemini 且不是空壳才判绿; 首页是重型 SPA, Egern 常读不完, 读不到就改试轻量的
+//            favicon, 能打开且没被拦、地区又支持就判绿; 拦了判红; 都打不开才按地区推断.
+//            不用 google.com 代替, 因为 google.com 能打开不等于 gemini 能打开)
 //   流媒体: 与 ipx.al/stream 网页版同款做法 — 直接请求各家 favicon 测连通
 //           (6 秒超时), 地区按国际出口推断, Crunchyroll / 巴哈姆特动画疯
 //           有出口回显接口, 读到的地区标“实测”
@@ -218,11 +219,10 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口: 直接打开 gemini.google.com 看 Google 有没有拦这个 IP (异常流量)
-        // 注意: google.com 能打开不等于 gemini 能打开 (v46 用 google.com 兜底造成了“打不开还绿”),
-        // 所以只测 gemini.google.com 本身, 不再用 google.com 代替
-        // 绿的标准收紧: 必须正文里确实有 Gemini、且不是空壳, 才算能打开; 否则不判绿, 回退地区推断
-        // 拦了判红, 打不开/超时/空壳都按地区推断 (ipinfo, 再不行用报告国家)
+        // Gemini 没有 trace 接口: 直接测 gemini.google.com
+        // 首页是重型 SPA, Egern 常读不完 (所以“能打开还是黄”), 读不到就改试轻量的 favicon:
+        // favicon 能打开且没有拦截文字, 地区又支持, 就判绿; 拦了判红; 两个都打不开才按地区推断
+        // 注意: 不用 google.com 代替 (v46 证明了 google.com 能打开不等于 gemini 能打开)
         try {
           const g = await ctx.http.get('https://gemini.google.com/', httpOpts(8000));
           if (g) {
@@ -230,7 +230,25 @@ export default async function (ctx) {
             if (t && (/unusual traffic/i.test(t) || /异常流量/.test(t))) return { ...s, status: 'blocked' };
             if (g.status >= 200 && g.status < 400 && t && t.length > 500 && /gemini/i.test(t)) return { ...s, status: 'ok' };
           }
-        } catch (e) { /* 直接测失败, 走下面地区推断 */ }
+        } catch (e) { /* 首页读失败, 试 favicon */ }
+        try {
+          const f = await ctx.http.get('https://gemini.google.com/favicon.ico', httpOpts(5000));
+          if (f) {
+            const t = await f.text();
+            if (t && (/unusual traffic/i.test(t) || /异常流量/.test(t))) return { ...s, status: 'blocked' };
+            if (f.status >= 200 && f.status < 400) {
+              try {
+                const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
+                const j = r ? await r.json() : null;
+                if (j && j.country) {
+                  const blocked = (AI_BLOCKED[s.provider] || []).includes(j.country);
+                  return { ...s, status: blocked ? 'inferred-blocked' : 'ok', ip: j.ip, loc: j.country };
+                }
+              } catch (e) { /* ipinfo 拿不到, 就按能打开判绿 */ }
+              return { ...s, status: 'ok' };
+            }
+          }
+        } catch (e) { /* favicon 也失败, 走下面地区推断 */ }
         try {
           const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
           const j = r ? await r.json() : null;
