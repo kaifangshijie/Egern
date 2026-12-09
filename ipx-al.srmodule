@@ -27,7 +27,7 @@ env_schema:
 scriptings:
   - generic:
       name: "ipx-widget"
-      script_url: "https://raw.githubusercontent.com/hi-home/wodechangku/main/ipx-widget.js"
+      script_url: "https://raw.githubusercontent.com/kaifangshijie/Egern/main/ipx-widget.js"
       timeout: 30
       update_interval: 3600
       env:
