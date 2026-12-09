@@ -327,7 +327,7 @@ export default async function (ctx) {
     } catch (e2) {}
     if (!report) {
       return {
-        type: 'widget', url: 'https://ipx.al', padding: 16, gap: 6, refreshAfter,
+        type: 'widget', padding: 16, gap: 6, refreshAfter,
         children: [
           row([{ type: 'image', src: 'sf-symbol:exclamationmark.triangle.fill', width: 16, height: 16, color: '#FF9500' },
             txt('加载失败', 15, 'semibold')]),
@@ -345,7 +345,6 @@ export default async function (ctx) {
   const city = loc.city || '';
   const place = (COUNTRY[cc] || cc || '未知地区') + (city ? ' · ' + city : '');
   const ipShown = mask(report.ip);
-  const reportUrl = 'https://ipx.al/' + report.ip;
   const asn = report.asn ? 'AS' + report.asn : '';
   const org = (report.org || '').split(' - ')[0];
   const typeLabel = TYPE_LABEL[(report.type && report.type.verdict) || 'unknown'] || '未知类型';
@@ -368,14 +367,14 @@ export default async function (ctx) {
 
   // ---- 锁屏 ----
   if (family === 'accessoryCircular') {
-    return { type: 'widget', url: reportUrl, children: [txt(String(score), 22, 'bold', scoreColor(score))] };
+    return { type: 'widget', children: [txt(String(score), 22, 'bold', scoreColor(score))] };
   }
   if (family === 'accessoryInline') {
-    return { type: 'widget', url: reportUrl, children: [txt(label + ' ' + score + '分 ' + flag(cc) + ' ' + (COUNTRY[cc] || cc), 13, 'semibold')] };
+    return { type: 'widget', children: [txt(label + ' ' + score + '分 ' + flag(cc) + ' ' + (COUNTRY[cc] || cc), 13, 'semibold')] };
   }
   if (family === 'accessoryRectangular') {
     return {
-      type: 'widget', url: reportUrl, padding: 12, gap: 2, refreshAfter,
+      type: 'widget', padding: 12, gap: 2, refreshAfter,
       children: [
         row([txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1 }), txt(score + '分', 14, 'bold', scoreColor(score))]),
         row([txt(ipShown, 12, 'regular', GRAY, { flex: 1, maxLines: 1 }), txt(label, 11, 'regular', '#888888')]),
@@ -390,7 +389,7 @@ export default async function (ctx) {
   // ---- 主屏幕小: 分数 + IP + 两项计数 ----
   if (family === 'systemSmall') {
     return {
-      type: 'widget', url: reportUrl, padding: 14, gap: 4, refreshAfter,
+      type: 'widget', padding: 14, gap: 4, refreshAfter,
       children: [
         txt(flag(cc) + ' ' + (COUNTRY[cc] || cc), 13, 'semibold', undefined, { maxLines: 1 }),
         txt(String(score), 34, 'bold', scoreColor(score)),
@@ -427,7 +426,7 @@ export default async function (ctx) {
     labelFooter(),
   ];
   if (family !== 'systemLarge' && family !== 'systemExtraLarge') {
-    return { type: 'widget', url: reportUrl, padding: 12, gap: 3, refreshAfter, children: mediumKids };
+    return { type: 'widget', padding: 12, gap: 3, refreshAfter, children: mediumKids };
   }
 
   // ---- 主屏幕大: 地点行(更新时间) + 左右两栏(左: IP/ASN/类型/风险行, 右: 下移对齐的分数徽章+▼+小条+刻度) + 三栏表(表头一行 + 数据三栏, 行对齐) + 底部空白顶上去 ----
@@ -505,5 +504,5 @@ export default async function (ctx) {
     },
     { type: 'spacer', flex: 1 },
   ];
-  return { type: 'widget', url: reportUrl, padding: 16, gap: 8, refreshAfter, backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' }, children: bigKids };
+  return { type: 'widget', padding: 16, gap: 8, refreshAfter, backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' }, children: bigKids };
 }
