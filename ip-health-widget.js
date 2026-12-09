@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v53
+// IP 健康小组件 · Egern 通用脚本 (generic) v54
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -221,14 +221,16 @@ export default async function (ctx) {
       if (s.url === 'ipinfo') {
         // Gemini 没有 trace 接口。v53 改成 milull 的 GPT-AI 小组件的做法:
         // 只 GET https://gemini.google.com/app, 不跟跳转 (followRedirect: false),
-        // 3 秒超时, 完全不读正文, 只看 HTTP 状态: 200 就是能用 (绿),
+        // 完全不读正文, 只看 HTTP 状态: 200 就是能用 (绿),
         // 302/403/429 就是被拦或跳转到拦截页 (红), 拿不到回应/超时才按地区推断 (黄)。
         // 不读正文就不会被重型 SPA 卡住, 这是之前 v45-v52 一直黄的根源。
+        // v54: 超时从 3 秒放宽到 8 秒 —— 3 秒对慢节点太短, /app 还没回就超时了,
+        // 超时就掉回黄。8 秒够慢节点回, 又不会拖住整个小组件 (各家是并行测的)。
         // (mickeu 的数据中心插件是另一条路: POST 到 gemini.google.com/_/BardChatUi/data/batchexecute
         //  这个内部接口, 回应很小还能解析出国家代码; 但那是内部接口, 万一 Google 改了就失效,
         //  所以这里用更稳的只看状态码的办法。)
         try {
-          const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 3000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
+          const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 8000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
           if (g) {
             if (g.status === 200) return { ...s, status: 'ok' };
             if (g.status === 302 || g.status === 403 || g.status === 429) return { ...s, status: 'blocked' };
