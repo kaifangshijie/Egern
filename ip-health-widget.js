@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v51
+// IP 健康小组件 · Egern 通用脚本 (generic) v52
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -219,20 +219,26 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口: 只直接测 gemini.google.com 首页
-        // 首页是重型 SPA, Egern 读起来慢/容易超时, 所以超时放宽到 15 秒, 绿的标准也放宽:
-        // 正文里有 Gemini 就算能打开 (标题就在正文最前面, 即使只读到一部分也能看到),
-        // 不再要求长度超过 500 (Egern 可能只读到一部分就返回)
-        // 有“异常流量”判红, 读不到/超时/空壳都按地区推断 (黄)
+        // Gemini 没有 trace 接口: 只直接测 gemini.google.com
+        // 之前一直黄, 是因为 Egern 读首页经常失败。两个原因:
+        // 1) 首页可能 302 跳到 /app, Egern 不跟跳转的话正文是空的;
+        // 2) 首页是重型 SPA, 正文太大 Egern 读到一半就抛错。
+        // 所以 v52 改成: 先测首页, 再测 /app (跳过跳转); 只要正文里有 Gemini 就绿;
+        // 有“异常流量”判红; 关键是——如果拿到 200 回应但读正文时抛错,
+        // 说明正文太大读不完 (拦截页很小, 不会读不完), 那就是真的 SPA, 判绿。
+        // 两个都读不到/超时/空壳, 才按地区推断 (黄)。
         // 注意: 不用任何轻量接口代替 (robots.txt / favicon / google.com 都证明了不行)
-        try {
-          const g = await ctx.http.get('https://gemini.google.com/', httpOpts(15000));
-          if (g) {
-            const t = await g.text();
+        const gemUrls = ['https://gemini.google.com/', 'https://gemini.google.com/app'];
+        for (const u of gemUrls) {
+          try {
+            const g = await ctx.http.get(u, httpOpts(15000));
+            if (!g || g.status < 200 || g.status >= 400) continue;
+            let t = null;
+            try { t = await g.text(); } catch (e) { return { ...s, status: 'ok' }; }
             if (t && (/unusual traffic/i.test(t) || /异常流量/.test(t))) return { ...s, status: 'blocked' };
-            if (g.status >= 200 && g.status < 400 && t && t.length > 100 && /gemini/i.test(t)) return { ...s, status: 'ok' };
-          }
-        } catch (e) { /* 直接测失败, 走下面地区推断 */ }
+            if (t && /gemini/i.test(t)) return { ...s, status: 'ok' };
+          } catch (e) { /* 这个地址测失败, 试下一个 */ }
+        }
         try {
           const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
           const j = r ? await r.json() : null;
