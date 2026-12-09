@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v54
+// IP 健康小组件 · Egern 通用脚本 (generic) v55
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -219,23 +219,32 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口。v53 改成 milull 的 GPT-AI 小组件的做法:
-        // 只 GET https://gemini.google.com/app, 不跟跳转 (followRedirect: false),
-        // 完全不读正文, 只看 HTTP 状态: 200 就是能用 (绿),
-        // 302/403/429 就是被拦或跳转到拦截页 (红), 拿不到回应/超时才按地区推断 (黄)。
-        // 不读正文就不会被重型 SPA 卡住, 这是之前 v45-v52 一直黄的根源。
-        // v54: 超时从 3 秒放宽到 8 秒 —— 3 秒对慢节点太短, /app 还没回就超时了,
-        // 超时就掉回黄。8 秒够慢节点回, 又不会拖住整个小组件 (各家是并行测的)。
-        // (mickeu 的数据中心插件是另一条路: POST 到 gemini.google.com/_/BardChatUi/data/batchexecute
-        //  这个内部接口, 回应很小还能解析出国家代码; 但那是内部接口, 万一 Google 改了就失效,
-        //  所以这里用更稳的只看状态码的办法。)
+        // Gemini 没有 trace 接口。v55 改成 batchexecute K4WWud RPC (MediaUnlockTest / mickeu 的做法,
+        // 也是你贴的方案一): POST 到 gemini.google.com/_/BardChatUi/data/batchexecute,
+        // 只发一个最小空 RPC 包, 回应只有几百字节, Egern 读得动。
+        // 回应里有 K4WWud 且不是错误 = 后端 RPC 真的通了 (绿);
+        // 400/403、回应里有 [["er"、或者“异常流量” = 被拦 (红);
+        // 发不出去/超时才按地区推断 (黄)。
+        // 为什么不用 v53/v54 的只看 /app 状态码: /app 就算地区不支持也经常返回 200
+        // (正文里其实是 "Gemini isn't supported in your country"), 只看状态码会假绿。
+        // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 之前少一个括号会直接 400。
         try {
-          const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 8000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
-          if (g) {
-            if (g.status === 200) return { ...s, status: 'ok' };
-            if (g.status === 302 || g.status === 403 || g.status === 429) return { ...s, status: 'blocked' };
+          const res = await ctx.http.post('https://gemini.google.com/_/BardChatUi/data/batchexecute', {
+            timeout: 8000,
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.64', 'accept-language': 'en-US', 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'f.req=[[["K4WWud","[[0],[\\"en-US\\"]]",null,"generic"]]]',
+            ...(policy ? { policy } : {})
+          });
+          if (res) {
+            if (res.status === 400 || res.status === 403) return { ...s, status: 'blocked' };
+            const t = await res.text();
+            if (t) {
+              if (/unusual traffic/i.test(t) || /异常流量/.test(t)) return { ...s, status: 'blocked' };
+              if (t.includes('[["er"')) return { ...s, status: 'blocked' };
+              if (t.includes('K4WWud')) return { ...s, status: 'ok' };
+            }
           }
-        } catch (e) { /* 拿不到回应, 走下面地区推断 */ }
+        } catch (e) { /* 发不出去, 走下面地区推断 */ }
         try {
           const r = await ctx.http.get('https://ipinfo.io/json', httpOpts(4000));
           const j = r ? await r.json() : null;
