@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v59
+// IP 健康小组件 · Egern 通用脚本 (generic) v64
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -57,7 +57,7 @@ export default async function (ctx) {
   const TYPE_LABEL = { hosting: '机房/云', residential: '家宽', mobile: '移动', corporate: '企业', unknown: '未知类型' };
   const NATIVE_LABEL = { native: '原生', broadcast: '广播', unknown: '未知' };
   const GREEN = '#34C759', YELLOW = '#FF9500', RED = '#FF3B30', GRAY = { light: '#666666', dark: '#AAAAAA' };
-  const CARD_BG = { light: '#FFFFFF', dark: '#3A3A40' };
+  const CARD_BG = { light: '#F2F2F7', dark: '#3A3A40' };
 
   function flag(cc) {
     if (!cc || cc.length !== 2) return '';
@@ -513,7 +513,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v59', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v64', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
@@ -556,5 +556,5 @@ export default async function (ctx) {
     },
     { type: 'spacer', flex: 1 },
   ];
-  return { type: 'widget', padding: 16, gap: 8, refreshAfter, backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' }, children: bigKids };
+  return { type: 'widget', padding: 16, gap: 8, refreshAfter, backgroundColor: '#00000000', children: bigKids };
 }
