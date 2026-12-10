@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v69
+// IP 健康小组件 · Egern 通用脚本 (generic) v71
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -191,12 +191,12 @@ export default async function (ctx) {
   const AI_SERVICES = [
     { name: 'ChatGPT', short: 'GPT', url: 'https://chatgpt.com/cdn-cgi/trace', provider: 'openai' , icon: 'chatgpt' },
     { name: 'OpenAI API', short: 'OpenAI', url: 'https://api.openai.com/cdn-cgi/trace', provider: 'openai' , icon: 'openai' },
-    { name: 'Muse', short: 'Muse', url: 'meta', provider: 'meta' , icon: 'muse' },
     { name: 'Claude', short: 'Claude', url: 'https://claude.ai/cdn-cgi/trace', provider: 'anthropic' , icon: 'claude' },
     { name: 'Anthropic API', short: 'Anthropic', url: 'https://api.anthropic.com/cdn-cgi/trace', provider: 'anthropic' , icon: 'anthropic' },
     { name: 'Grok', short: 'Grok', url: 'https://grok.com/cdn-cgi/trace', provider: 'xai' , icon: 'grok' },
     { name: 'Perplexity', short: 'Pplx', url: 'https://www.perplexity.ai/cdn-cgi/trace', provider: 'perplexity' , icon: 'perplexity' },
     { name: 'Poe', short: 'Poe', url: 'https://poe.com/cdn-cgi/trace', provider: 'poe' , icon: 'poe' },
+    { name: 'Muse', short: 'Muse', url: 'meta', provider: 'meta' , icon: 'muse' },
     { name: 'Gemini', short: 'Gemini', url: 'ipinfo', provider: 'google' , icon: 'gemini' },
   ];
   const AI_BLOCKED = {
@@ -228,23 +228,44 @@ export default async function (ctx) {
       if (s.url === 'meta') {
         // Muse: 直接请求 meta.ai 首页看通不通 (云机房打不开 meta.ai, 手机实测为准)。
         // 首页会 301/302 跳转，必须跟随跳转 (followRedirect: true) 再看正文，否则跳转会被误判成 unreachable 变红。
-        // 200 且正文有 Meta AI 字样判绿; 403/429 判红; 读不到正文掉回黄, 不猜绿。
+        // v69 只改了跳转还是红：Meta 会拦组件的请求（403/机器人检测），但浏览器能用。
+        // 所以首页被机器人检测拦住、或拿不到结论时，再探 favicon：域名能通 = 不是地区封锁，判绿。
+        // 地区封锁会在正文里写 not available in your region/country，那种直接判红，不走 favicon。
+        const UA = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' };
+        const pol = policy ? { policy } : {};
+        const isRegionBlocked = (t) => /not available in your (region|country)/i.test(t || '');
+        const hasMetaAI = (t) => (t || '').includes('Meta AI') || (t || '').includes('meta.ai');
+        const isBotChallenge = (t) => /verify you are human|captcha|unusual traffic|are you a robot|just a moment|checking your browser/i.test(t || '');
+        async function faviconOk() {
+          try {
+            const f = await ctx.http.get('https://www.meta.ai/favicon.ico', { timeout: 6000, followRedirect: true, headers: UA, ...pol });
+            return !!(f && f.status === 200);
+          } catch (e) { return false; }
+        }
+        let v = null; // 'ok' | 'blocked' | 'bot' | 'unknown'
         try {
-          const r = await ctx.http.get('https://www.meta.ai/', { timeout: 6000, followRedirect: true, headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, ...(policy ? { policy } : {}) });
-          if (r) {
-            if (r.status === 403 || r.status === 429) return { ...s, status: 'blocked' };
-            if (r.status === 200) {
-              try {
-                const t = await r.text();
-                if (t) {
-                  if (/not available in your region/i.test(t) || /not available in your country/i.test(t)) return { ...s, status: 'blocked' };
-                  if (t.includes('Meta AI') || t.includes('meta.ai')) return { ...s, status: 'ok' };
-                }
-              } catch (e) { /* 读不动掉回黄 */ }
-              return { ...s, status: 'unknown' };
-            }
+          const r = await ctx.http.get('https://www.meta.ai/', { timeout: 10000, followRedirect: true, headers: UA, ...pol });
+          if (r && r.status === 200) {
+            try {
+              const t = await r.text();
+              if (t) {
+                if (isRegionBlocked(t)) v = 'blocked';
+                else if (hasMetaAI(t)) v = 'ok';
+                else if (isBotChallenge(t)) v = 'bot';
+              }
+            } catch (e) {}
+            if (!v) v = 'unknown';
+          } else if (r && (r.status === 403 || r.status === 429)) {
+            let region = false;
+            try { region = isRegionBlocked(await r.text()); } catch (e) {}
+            v = region ? 'blocked' : 'bot';
           }
-        } catch (e) { /* 发不出去 */ }
+        } catch (e) { /* 首页发不出去，走 favicon */ }
+        if (v === 'ok') return { ...s, status: 'ok' };
+        if (v === 'blocked') return { ...s, status: 'blocked' };
+        if (await faviconOk()) return { ...s, status: 'ok' };
+        if (v === 'bot') return { ...s, status: 'blocked' };
+        if (v === 'unknown') return { ...s, status: 'unknown' };
         return { ...s, status: 'unreachable' };
       }
       if (s.url === 'ipinfo') {
@@ -538,7 +559,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v69', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v71', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
