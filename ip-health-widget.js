@@ -1,12 +1,16 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v57
+// IP 健康小组件 · Egern 通用脚本 (generic) v58
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
 //           /cdn-cgi/trace, 读出它们看到的出口 IP 与国家, 再对照不服务地区名单
-//           (Gemini 没有 trace 接口, 只直接测 gemini.google.com 首页: 有“异常流量”判红,
-//            正文里确实有 Gemini 且不是空壳才判绿, 读不到就按地区推断. 不用任何轻量接口
-//            代替 (robots.txt / favicon / google.com 都证明了不行: 它们即使 IP 被拦也照常
-//            返回, 会造成“打不开还绿”))
+//           (Gemini 没有 trace 接口, 分层测: 第 1 层 POST batchexecute RPC
+//            (FdrFJe 再 K4WWud), 有对应 RPC 名且不是错误判绿, 400/403 或
+//            [["er" 或“异常流量”判红; 第 2 层 POST 发不出去才 GET /app,
+//            302/403/429 判红, 200 还要读正文 — 有“异常流量”判红 (拦截页本身
+//            就是 200, 只看状态码会假绿), 有 Gemini 判绿, 读不动判绿,
+//            既无 Gemini 又无拦截字样才掉回黄; 第 3 层两层都拿不到才按地区推断。
+//            不用 robots.txt / favicon / google.com 代替: 它们即使 IP 被拦也照常
+//            返回, 会造成“打不开还绿”)
 //   流媒体: 与网页版同款做法 — 直接请求各家 favicon 测连通
 //           (6 秒超时), 地区按国际出口推断, Crunchyroll / 巴哈姆特动画疯
 //           有出口回显接口, 读到的地区标“实测”
@@ -219,7 +223,7 @@ export default async function (ctx) {
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'ipinfo') {
-        // Gemini 没有 trace 接口。v57 分层测, 哪个先有明确结果就用哪个:
+        // Gemini 没有 trace 接口。v58 分层测, 哪个先有明确结果就用哪个:
         // 第 1 层: POST batchexecute RPC。先试 FdrFJe (Candy 给的, 据说最准最快),
         //   再试 K4WWud (MediaUnlockTest / mickeu 的做法)。
         //   回应只有几百字节, 有对应 RPC 名且不是错误 = 后端 RPC 真的通了 (绿);
@@ -228,9 +232,14 @@ export default async function (ctx) {
         //   所以这里两个都试, 哪个先通就用哪个; 两个都发不出去才往下走。
         //   之前只试 K4WWud 是因为 FdrFJe 在我这边 400, 但我这边是云服务器 IP,
         //   跟你手机走的节点不是同一条路, 所以放进小组件里让你手机实测一次才算数。
-        // 第 2 层: 如果 POST 发不出去, 退到 GET /app 只看状态码 (milull 的做法):
-        //   200 绿, 302/403/429 红。注意 /app 只看状态码有假绿风险,
-        //   所以只在 POST 完全发不出去时才用它, 不当首选。
+        // 第 2 层: 如果 POST 发不出去, 退到 GET /app。
+        //   v58 关键修正: 不能只看状态码就判绿。Candy 2026-12-10 09:59 的截图证明,
+        //   Google 的“异常流量”拦截页本身就是 HTTP 200, 正文就是“我们的系统检测到
+        //   您的计算机网络中存在异常流量”, IP 54.46.68.6 ≠ 203.10.97.121。
+        //   所以 200 还要读正文: 有拦截字样判红, 有 Gemini 判绿。
+        //   拦截页很小, 读得动; 读正文抛错说明是重型真 SPA (太大读不动), 也判绿。
+        //   正文既无 Gemini 又无拦截字样 (空壳/跳转壳) 才掉回黄。
+        //   302/403/429 直接判红。
         // 第 3 层: 两层都拿不到回应/超时, 才按地区推断 (黄)。
         // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 少一个括号会直接 400。
         let direct = null;
@@ -262,8 +271,16 @@ export default async function (ctx) {
         try {
           const g = await ctx.http.get('https://gemini.google.com/app', { timeout: 8000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Cache-Control': 'no-cache' }, ...(policy ? { policy } : {}) });
           if (g) {
-            if (g.status === 200) return { ...s, status: 'ok' };
             if (g.status === 302 || g.status === 403 || g.status === 429) return { ...s, status: 'blocked' };
+            if (g.status === 200) {
+              try {
+                const t = await g.text();
+                if (t) {
+                  if (/unusual traffic/i.test(t) || /异常流量/.test(t)) return { ...s, status: 'blocked' };
+                  if (t.includes('Gemini')) return { ...s, status: 'ok' };
+                }
+              } catch (e) { return { ...s, status: 'ok' }; }
+            }
           }
         } catch (e) { /* 第 2 层也拿不到, 走下面地区推断 */ }
         try {
