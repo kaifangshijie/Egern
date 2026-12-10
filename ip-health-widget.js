@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v58
+// IP 健康小组件 · Egern 通用脚本 (generic) v59
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -7,8 +7,8 @@
 //            (FdrFJe 再 K4WWud), 有对应 RPC 名且不是错误判绿, 400/403 或
 //            [["er" 或“异常流量”判红; 第 2 层 POST 发不出去才 GET /app,
 //            302/403/429 判红, 200 还要读正文 — 有“异常流量”判红 (拦截页本身
-//            就是 200, 只看状态码会假绿), 有 Gemini 判绿, 读不动判绿,
-//            既无 Gemini 又无拦截字样才掉回黄; 第 3 层两层都拿不到才按地区推断。
+//            就是 200, 只看状态码会假绿), 有 Gemini 判绿, 读不动或空正文掉回黄
+//            (v59 改的, v58 读不动判绿是错的); 第 3 层两层都拿不到才按地区推断。
 //            不用 robots.txt / favicon / google.com 代替: 它们即使 IP 被拦也照常
 //            返回, 会造成“打不开还绿”)
 //   流媒体: 与网页版同款做法 — 直接请求各家 favicon 测连通
@@ -237,8 +237,10 @@ export default async function (ctx) {
         //   Google 的“异常流量”拦截页本身就是 HTTP 200, 正文就是“我们的系统检测到
         //   您的计算机网络中存在异常流量”, IP 54.46.68.6 ≠ 203.10.97.121。
         //   所以 200 还要读正文: 有拦截字样判红, 有 Gemini 判绿。
-        //   拦截页很小, 读得动; 读正文抛错说明是重型真 SPA (太大读不动), 也判绿。
-        //   正文既无 Gemini 又无拦截字样 (空壳/跳转壳) 才掉回黄。
+        //   v59 再修正: 读正文抛错不再判绿。v58 假定“拦截页很小读得动, 读不动就是
+        //   重型真 SPA”, 但 Candy 传了 v58、清了缓存还是绿, 说明这个假定在 Egern
+        //   里不成立 (正文读取可能因别的原因抛错)。所以现在只有正文里明确有
+        //   Gemini 才判绿; 读不动、空正文都掉回黄, 不再猜绿。
         //   302/403/429 直接判红。
         // 第 3 层: 两层都拿不到回应/超时, 才按地区推断 (黄)。
         // 注意 body 是三个括号 [[[ ... ]]] (f.req 里包一层 RPC 数组), 少一个括号会直接 400。
@@ -279,7 +281,7 @@ export default async function (ctx) {
                   if (/unusual traffic/i.test(t) || /异常流量/.test(t)) return { ...s, status: 'blocked' };
                   if (t.includes('Gemini')) return { ...s, status: 'ok' };
                 }
-              } catch (e) { return { ...s, status: 'ok' }; }
+              } catch (e) { /* v59: 读正文抛错不再判绿, 掉回黄 (见上面注释) */ }
             }
           }
         } catch (e) { /* 第 2 层也拿不到, 走下面地区推断 */ }
@@ -511,7 +513,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : ''), 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v59', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
