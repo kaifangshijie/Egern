@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v65
+// IP 健康小组件 · Egern 通用脚本 (generic) v66
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -145,7 +145,7 @@ export default async function (ctx) {
       type: 'stack', direction: 'row', alignItems: 'center', gap: 0,
       children: [
         { type: 'spacer', flex: left },
-        txt('▼', 9, 'bold', scoreColor(score)),
+        txt('▼', 13, 'bold', scoreColor(score)),
         { type: 'spacer', flex: right },
       ],
     };
@@ -185,11 +185,13 @@ export default async function (ctx) {
     bahamut: 'data:image/png;base64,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',
     abema: 'data:image/png;base64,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',
     bbc: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABOklEQVR4nO1VwaqDMBCc1eQgQYvX0lM/RfCrBT/Fk/RabBFLG90e2gQree3z8F56SCA4bGbHYcluiJkZHlfk8+fBQDAQDHyFAWHAp3lERH/CI9+TUADANE3o+/5H10QEpRSiKML5fH7LS9N0lR4xMx8OB5RlibZtQUQ20eDdboe6rrHZbLDf79H3vZOnlELTNOi6DkVRvNWrqgrb7fZRASLCMAw4nU5Ox8Mw2OTj8YjL5eLkXa9XMPOv9YBZFwghQESI4xhE9IKFsHcVUkoQ0aN8T57BUkqs1XvpgvlexpY8g13xNXrfMwdMmcxexly8eWz+XaNnDWitwcwYx9EeGqy1trHb7eYstzlbqyeMQJIkyLLM2TZJktjbnef52zac53zSA56T0PsgcrL+aYXHyPscCAaCgWDAu4E7BRIsOWFByT4AAAAASUVORK5CYII=',
+    muse: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAulBMVEX///8AVucAWOcAcfIAU+YAb/EAZugAYegAauwAc/QAUeYAZOgAXOcAZukAZe0Aff0ATuYAafEAd/uit/QxaelJeuvr8f11le8AQeVjjO7v9f3V4fqPqfLF1fgrdeq+zffi6fwASOZdj+3S3/oNdfC1zvmuw/U/fuvi7PwUbep1pPRqkO51p/KQrvL1+/9ah+1imvMsifqvzf2QtfNIjPKXvvoAcfohh/1oovoxjft/tP4AZPTH3P1+sv43XZbuAAABp0lEQVQ4jdVSYVPiMBDdJE2T0KYlUbCCp2BbhIocpTTiif//b92mrd6M3tzncz/t5L3Z995mAb5PXVxOpv/Cr7LR+LrrZvO/4TcZIeTSdz+C4PYrfpcFhBIPTImIyJcZi2VAkOAl7mMdxvlnQjQi9IqQJ4Cc6DCMF97KfVF+GFiS5eqaBiuABxGGUqwBdoWRZtfj04wEExBxkMMdDTdSJzOAynBmhtyPIzpez4ggaygisdVSAswTzpib9QRCx0+QB4LCKtYyj3WBUpIxxgeJn9kEYEXFLWy0aEuhazgkjCum3k362DexqMpYJ9Akeg+cmxNXhd9bfRjGCNHggAbdmaYxvDgbVeOGjE17wiaKHrRE/0dptpwlZenUEeDFpi/9DwktEcdVFRzVeQ2ts3s4uNT1EvNYYuGAHedMMZPDm7PbnU3T516h9AQ/YGqYUnwPcLK2PdnUDf9yITwBcy8SpZTBXR9R3ab215C0ihBvsEHzyvlXRLHq91XskSA7LSR0wTqC/bjClhraqS1e3evZN41LrT3/OYm2Gs6orIbXt+fT+vPh/L/1Gw5rJHSBfl6XAAAAAElFTkSuQmCC',
   };
 
   const AI_SERVICES = [
     { name: 'ChatGPT', short: 'GPT', url: 'https://chatgpt.com/cdn-cgi/trace', provider: 'openai' , icon: 'chatgpt' },
     { name: 'OpenAI API', short: 'OpenAI', url: 'https://api.openai.com/cdn-cgi/trace', provider: 'openai' , icon: 'openai' },
+    { name: 'Muse', short: 'Muse', url: 'meta', provider: 'meta' , icon: 'muse' },
     { name: 'Claude', short: 'Claude', url: 'https://claude.ai/cdn-cgi/trace', provider: 'anthropic' , icon: 'claude' },
     { name: 'Anthropic API', short: 'Anthropic', url: 'https://api.anthropic.com/cdn-cgi/trace', provider: 'anthropic' , icon: 'anthropic' },
     { name: 'Grok', short: 'Grok', url: 'https://grok.com/cdn-cgi/trace', provider: 'xai' , icon: 'grok' },
@@ -204,6 +206,7 @@ export default async function (ctx) {
     perplexity: ['CN', 'RU', 'IR', 'KP', 'SY', 'CU'],
     poe: ['CN', 'RU', 'IR', 'KP', 'SY', 'CU'],
     google: ['CN', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU'],
+    meta: ['CN'],
   };
   function parseTrace(text) {
     const o = {};
@@ -222,6 +225,27 @@ export default async function (ctx) {
   }
   async function checkAI() {
     const jobs = AI_SERVICES.map(async (s) => {
+      if (s.url === 'meta') {
+        // Muse: 直接请求 meta.ai 首页看通不通 (云机房打不开 meta.ai, 手机实测为准)。
+        // 200 且正文有 Meta AI 字样判绿; 403/429 判红; 读不到正文掉回黄, 不猜绿。
+        try {
+          const r = await ctx.http.get('https://www.meta.ai/', { timeout: 6000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, ...(policy ? { policy } : {}) });
+          if (r) {
+            if (r.status === 403 || r.status === 429) return { ...s, status: 'blocked' };
+            if (r.status === 200) {
+              try {
+                const t = await r.text();
+                if (t) {
+                  if (/not available in your region/i.test(t) || /not available in your country/i.test(t)) return { ...s, status: 'blocked' };
+                  if (t.includes('Meta AI') || t.includes('meta.ai')) return { ...s, status: 'ok' };
+                }
+              } catch (e) { /* 读不动掉回黄 */ }
+              return { ...s, status: 'unknown' };
+            }
+          }
+        } catch (e) { /* 发不出去 */ }
+        return { ...s, status: 'unreachable' };
+      }
       if (s.url === 'ipinfo') {
         // Gemini 没有 trace 接口。v58 分层测, 哪个先有明确结果就用哪个:
         // 第 1 层: POST batchexecute RPC。先试 FdrFJe (Candy 给的, 据说最准最快),
@@ -513,7 +537,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v65', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v66', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
@@ -533,22 +557,22 @@ export default async function (ctx) {
     },
     // 两个罩子卡片: AI 一张 (标题 + 8 行), 流媒体两列拼一张 (标题 + 左右各 6 行); 卡片底色比 widget 底略深/浅一档, 圆角 12, 内边距 [6, 8]
     // 标题和数据行分开两层: 外层行距 8(标题到第一行的距离, 两张卡片一样, 所以三栏第一行上下对齐);
-    // 内层数据行距 AI 10、流媒体 20——流媒体 6 行用 20 的行距, 底刚好落到和 AI 8 行的底差不多高, 中间 5 段距离均匀
+    // 内层数据行距 AI 7、流媒体 20.2——把左边 AI 拉下来对齐右边 (AI 9 行 gap 7 与流媒体 6 行 gap 20.2 同高), 不压缩右边
     // v40: 罩子加了内边距后整块变高, 底行被截掉, 所以 padding [10,8]->[6,8]、外层 12->8、AI 11->10、流媒体 22->20, 共收紧约 29pt 让它装进大组件
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 10,
       children: [
         Object.assign(col([
-          Object.assign(row([txt('AI 检测', 14, 'semibold', undefined, { maxLines: 1, minScale: 0.8 }), spacer(), txt(aiOk + '/' + AI_SERVICES.length + ' 可用', 10, 'regular', GRAY, { maxLines: 1, minScale: 0.8 })]), { height: 18 }),
-          col(tableRows(ai.map((x) => (x.name === 'Anthropic API' ? { ...x, name: 'Anthropic' } : x.name === 'OpenAI API' ? { ...x, name: 'OpenAI' } : x)), aiColor, 11, false), 10),
+          Object.assign(row([txt('AI 检测', 13, 'semibold', undefined, { maxLines: 1, minScale: 0.8 }), spacer(), txt(aiOk + '/' + AI_SERVICES.length + ' 可用', 10, 'regular', GRAY, { maxLines: 1, minScale: 0.8 })]), { height: 18 }),
+          col(tableRows(ai.map((x) => (x.name === 'Anthropic API' ? { ...x, name: 'Anthropic' } : x.name === 'OpenAI API' ? { ...x, name: 'OpenAI' } : x)), aiColor, 11, false), 7),
         ], 8), { flex: 1, backgroundColor: CARD_BG, borderRadius: 12, padding: [6, 8] }),
         Object.assign(col([
-          Object.assign(row([txt('流媒体', 14, 'semibold', undefined, { maxLines: 1, minScale: 0.8 }), spacer(), txt(streamOk + '/' + STREAM_SERVICES.length + ' 可看', 10, 'regular', GRAY, { maxLines: 1, minScale: 0.8 })]), { height: 18 }),
+          Object.assign(row([txt('流媒体', 11.5, 'semibold', undefined, { maxLines: 1, minScale: 0.8 }), spacer(), txt(streamOk + '/' + STREAM_SERVICES.length + ' 可看', 10, 'regular', GRAY, { maxLines: 1, minScale: 0.8 })]), { height: 18 }),
           {
             type: 'stack', direction: 'row', alignItems: 'start', gap: 10,
             children: [
-              Object.assign(col(tableRows(stream.slice(0, 6), streamColor, 11, true), 20), { flex: 1 }),
-              Object.assign(col(tableRows(stream.slice(6), streamColor, 11, true), 20), { flex: 1 }),
+              Object.assign(col(tableRows(stream.slice(0, 6), streamColor, 11, true), 20.2), { flex: 1 }),
+              Object.assign(col(tableRows(stream.slice(6), streamColor, 11, true), 20.2), { flex: 1 }),
             ],
           },
         ], 8), { flex: 2, backgroundColor: CARD_BG, borderRadius: 12, padding: [6, 8] }),
