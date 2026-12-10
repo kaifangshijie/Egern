@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v68
+// IP 健康小组件 · Egern 通用脚本 (generic) v69
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -227,9 +227,10 @@ export default async function (ctx) {
     const jobs = AI_SERVICES.map(async (s) => {
       if (s.url === 'meta') {
         // Muse: 直接请求 meta.ai 首页看通不通 (云机房打不开 meta.ai, 手机实测为准)。
+        // 首页会 301/302 跳转，必须跟随跳转 (followRedirect: true) 再看正文，否则跳转会被误判成 unreachable 变红。
         // 200 且正文有 Meta AI 字样判绿; 403/429 判红; 读不到正文掉回黄, 不猜绿。
         try {
-          const r = await ctx.http.get('https://www.meta.ai/', { timeout: 6000, followRedirect: false, headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, ...(policy ? { policy } : {}) });
+          const r = await ctx.http.get('https://www.meta.ai/', { timeout: 6000, followRedirect: true, headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, ...(policy ? { policy } : {}) });
           if (r) {
             if (r.status === 403 || r.status === 429) return { ...s, status: 'blocked' };
             if (r.status === 200) {
@@ -537,7 +538,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v68', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v69', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
