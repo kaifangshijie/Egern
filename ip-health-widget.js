@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v67
+// IP 健康小组件 · Egern 通用脚本 (generic) v68
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -149,7 +149,7 @@ export default async function (ctx) {
         { type: 'spacer', flex: right },
       ],
     };
-    return { type: 'stack', direction: 'column', alignItems: 'center', gap: 0, children: [badgeRow, pointerRow] };
+    return { type: 'stack', direction: 'column', alignItems: 'center', gap: 2, children: [badgeRow, pointerRow] };
   }
   function labelFooter() {
     return row([spacer(), txt(label + (fromCache ? ' · 缓存' : ''), 11, 'regular', '#888888')]);
@@ -537,7 +537,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v67', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v68', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
