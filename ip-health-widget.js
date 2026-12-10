@@ -1,10 +1,10 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v61
+// IP 健康小组件 · Egern 通用脚本 (generic) v62
 // 大号专用 (老库 kaifangshijie/Egern)。中号在新库 kaifangshijie/Egern2, 不在这里。
-// v60 试过只把大号外边距 16→10, Candy 说不对: 要的是给大号加一个外框
-// (上下两个小组件都有外框, 大号没有, 所以看着缩进去、宽度不够)。
-// v61: 大号内容包一层外框 (灰底圆角卡片, 和原来 widget 底色一样), widget
-// 本身 padding 0, 外框贴到小组件边界、通栏宽; 内容在框里留 10pt 内边距,
-// 和中号一样。只改大号布局的 return, 小/中/锁屏和加载失败页不动。
+// v61 的外框包法把小组件弄空白了 (Candy: “是不是大号加了外面框导致那里错误了”
+// —— 是的, v61 把内容包进一层 stack、widget padding 改 0, Egern 没画出来)。
+// v62 撤回 v61 的包法, 回到 v59 那种能画出来的结构: widget 自己带灰底
+// (灰底就是外框)、padding 10、内容直接放里面, 不包 stack。灰底外框贴到
+// 小组件边界, 内容在框里留 10pt (和中号一样)。
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -519,7 +519,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v61', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v62', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
@@ -562,14 +562,8 @@ export default async function (ctx) {
     },
     { type: 'spacer', flex: 1 },
   ];
-  // v61: 大号加外框 — 内容包一层灰底圆角卡片 (和原来 widget 底色一样),
-  // widget 本身 padding 0, 外框贴到小组件边界、通栏宽; 内容在框里留 10pt
-  // 内边距 (和中号一样)。框的圆角 16, 比里面两张卡片 (12) 大一圈。
-  const frame = {
-    type: 'stack', direction: 'column', alignItems: 'stretch',
-    backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' },
-    borderRadius: 16, padding: 10, gap: 8,
-    children: bigKids,
-  };
-  return { type: 'widget', padding: 0, gap: 0, refreshAfter, children: [frame] };
+  // v62: 撤回 v61 的外框包法 (包 stack + widget padding 0, Egern 画不出来变空白),
+  // 回到 v59 的结构: widget 自己带灰底 (灰底就是外框, 贴到小组件边界),
+  // padding 10, 内容直接放里面不包 stack。
+  return { type: 'widget', padding: 10, gap: 8, refreshAfter, backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' }, children: bigKids };
 }
