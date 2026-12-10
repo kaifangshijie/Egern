@@ -1,12 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v63
-// 大号专用 (老库 kaifangshijie/Egern)。中号在新库 kaifangshijie/Egern2, 不在这里。
-// v62 回到能画出来的结构后内容有了, 但 Candy 说 “四周没有外框呢”:
-// widget 的灰底 (#F2F2F7 浅灰 / #1C1C1E 深灰) 太接近页面底色
-// (白 / 黑), 所以外框看不出来。
-// v63: 外框底色加深加对比 — 浅色 #E5E5EA (iOS systemGray5, 明显比白页深,
-// 但比里面白色卡片深, 卡片仍突出); 深色 #2C2C2E (iOS systemGray6 深色,
-// 明显比黑页亮, 但比里面 #3A3A40 卡片暗, 卡片仍突出)。只改颜色值,
-// 不动结构 (v62 结构已证明能画)。
+// IP 健康小组件 · Egern 通用脚本 (generic) v59
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -521,7 +513,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v63', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v59', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
@@ -564,7 +556,5 @@ export default async function (ctx) {
     },
     { type: 'spacer', flex: 1 },
   ];
-  // v63: 外框底色加对比 (浅色 #E5E5EA / 深色 #2C2C2E), 让四周外框看得见。
-  // 结构保持 v62 (widget 带底色、padding 10、内容直接放里面)。
-  return { type: 'widget', padding: 10, gap: 8, refreshAfter, backgroundColor: { light: '#E5E5EA', dark: '#2C2C2E' }, children: bigKids };
+  return { type: 'widget', padding: 16, gap: 8, refreshAfter, backgroundColor: { light: '#F2F2F7', dark: '#1C1C1E' }, children: bigKids };
 }
