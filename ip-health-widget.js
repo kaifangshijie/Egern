@@ -1,4 +1,4 @@
-// IP 健康小组件 · Egern 通用脚本 (generic) v71
+// IP 健康小组件 · Egern 通用脚本 (generic) v72
 // 数据来源:
 //   报告: /api/report/self (当前出口) 或 /api/report/<IP>
 //   AI 检测: 与网页版同款做法 — 直接请求每家 AI 服务的
@@ -531,8 +531,8 @@ export default async function (ctx) {
   // 名字直接套进椭圆胶囊: 底色和字色都跟随深浅模式 — 深色模式用深底+亮字, 浅色模式用浅底+深字 (之前写死深底, 白色模式下椭圆像黑块子)
   // 名字椭圆: 固定宽度 72, 字用左右 spacer 居中, 所有椭圆一样大
   function namePill(text, color, size, pad) {
-    const bg = color === GREEN ? { light: '#D9F2E3', dark: '#234A2E' } : color === RED ? { light: '#FADBD8', dark: '#4A2320' } : { light: '#FEF3C7', dark: '#4A3A1E' };
-    const tc = color === GREEN ? { light: '#1E7A34', dark: '#34C759' } : color === RED ? { light: '#C62828', dark: '#FF3B30' } : { light: '#B45309', dark: '#FF9500' };
+    const bg = color; // v72: 实心椭圆
+    const tc = '#FFFFFF';
     const t = txt(text, size, 'regular', tc, { maxLines: 1, minScale: 1 });
     return {
       type: 'stack', direction: 'row', alignItems: 'center',
@@ -559,7 +559,7 @@ export default async function (ctx) {
   const bigKids = [
     row([
       txt(flag(cc) + ' ' + place, 14, 'semibold', undefined, { flex: 1, maxLines: 1, minScale: 0.8 }),
-      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v71', 10, 'regular', '#888888'),
+      txt('更新 ' + fmtUpdate(fetchedAt) + (fromCache ? ' · 缓存' : '') + ' · v72', 10, 'regular', '#888888'),
     ], 4),
     {
       type: 'stack', direction: 'row', alignItems: 'start', gap: 12,
